@@ -12,6 +12,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityShootBowEvent;
+import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
@@ -19,6 +21,7 @@ import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
+import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -33,6 +36,7 @@ import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
@@ -50,7 +54,7 @@ public final class ServerBalance extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
-        getLogger().info("ServerBalance 1.0.2 enabled.");
+        getLogger().info("ServerBalance 1.0.3 enabled.");
     }
 
     @Override
@@ -99,36 +103,40 @@ public final class ServerBalance extends JavaPlugin implements Listener {
     }
 
     // ---------------------------------------------------------------------
-    // Harming arrows: keep the physical arrow hit, remove the separate
-    // armor-bypassing instant-damage hit, then make the arrow hit 20% stronger.
+    // Banned item: Harming tipped arrows cannot be crafted, fired, or dispensed.
+    // Existing arrows may remain in inventories, but cannot be used.
     // ---------------------------------------------------------------------
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onHarmingArrowDamage(EntityDamageByEntityEvent event) {
-        if (!getConfig().getBoolean("potions.harming-arrows.enabled", true)) {
+    public void onHarmingArrowShoot(EntityShootBowEvent event) {
+        if (!getConfig().getBoolean("banned-items.harming-arrows", true)) {
             return;
         }
-
-        if (!(event.getDamager() instanceof Arrow arrow) || !isHarmingArrow(arrow)) {
-            return;
+        ItemStack consumable = event.getConsumable();
+        if (isHarmingArrow(consumable)) {
+            event.setCancelled(true);
+            if (event.getEntity() instanceof org.bukkit.entity.Player player) {
+                player.sendMessage("§c고통의 물약 화살은 서버에서 사용할 수 없습니다.");
+            }
         }
-
-        double multiplier = getConfig().getDouble("potions.harming-arrows.damage-multiplier", 1.20);
-        multiplier = Math.max(0.0, Math.min(5.0, multiplier));
-        event.setDamage(event.getDamage() * multiplier);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onHarmingArrowInstantDamage(EntityDamageEvent event) {
-        if (!getConfig().getBoolean("potions.harming-arrows.enabled", true)
-                || event.getCause() != EntityDamageEvent.DamageCause.MAGIC) {
+    public void onHarmingArrowCraft(PrepareItemCraftEvent event) {
+        if (!getConfig().getBoolean("banned-items.harming-arrows", true)) {
             return;
         }
+        if (isHarmingArrow(event.getInventory().getResult())) {
+            event.getInventory().setResult(new ItemStack(Material.AIR));
+        }
+    }
 
-        // Instant Damage from a tipped arrow is a separate MAGIC damage event.
-        // Cancel only when the direct damage source is a Harming arrow.
-        if (event.getDamageSource().getDirectEntity() instanceof Arrow arrow
-                && isHarmingArrow(arrow)) {
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onHarmingArrowDispense(BlockDispenseEvent event) {
+        if (!getConfig().getBoolean("banned-items.harming-arrows", true)) {
+            return;
+        }
+        if (isHarmingArrow(event.getItem())) {
             event.setCancelled(true);
         }
     }
@@ -139,6 +147,19 @@ public final class ServerBalance extends JavaPlugin implements Listener {
             return true;
         }
         return arrow.getCustomEffects().stream()
+                .anyMatch(effect -> effect.getType().equals(PotionEffectType.INSTANT_DAMAGE));
+    }
+
+    private boolean isHarmingArrow(ItemStack item) {
+        if (item == null || item.getType() != Material.TIPPED_ARROW
+                || !(item.getItemMeta() instanceof PotionMeta meta)) {
+            return false;
+        }
+        PotionType baseType = meta.getBasePotionType();
+        if (baseType == PotionType.HARMING || baseType == PotionType.STRONG_HARMING) {
+            return true;
+        }
+        return meta.getCustomEffects().stream()
                 .anyMatch(effect -> effect.getType().equals(PotionEffectType.INSTANT_DAMAGE));
     }
 
