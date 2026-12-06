@@ -116,7 +116,9 @@ public final class ServerBalance extends JavaPlugin implements Listener {
         }
 
         Cause cause = event.getCause();
-        boolean arrowEffect = cause == Cause.ARROW && isTippedArrowSource(event.getSource());
+        // The source entity can be the shooter (or null), not the projectile.
+        // Cause.ARROW is the reliable signal for tipped-arrow effects.
+        boolean arrowEffect = cause == Cause.ARROW;
         boolean normalPotionEffect = cause == Cause.POTION_DRINK
                 || cause == Cause.POTION_SPLASH
                 || cause == Cause.AREA_EFFECT_CLOUD;
@@ -178,13 +180,7 @@ public final class ServerBalance extends JavaPlugin implements Listener {
         });
     }
 
-    private boolean isTippedArrowSource(Entity source) {
-        if (!(source instanceof Arrow arrow)) {
-            return false;
-        }
-        ItemStack arrowItem = arrow.getItemStack();
-        return arrowItem != null && arrowItem.getType() == Material.TIPPED_ARROW;
-    }
+
 
     // ---------------------------------------------------------------------
     // Natural structure chest loot: remove enchanted books and enchanted gear.
