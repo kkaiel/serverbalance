@@ -34,6 +34,8 @@ import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.potion.PotionType;
 import org.bukkit.event.entity.EntityPotionEffectEvent.Action;
 import org.bukkit.event.entity.EntityPotionEffectEvent.Cause;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -48,7 +50,7 @@ public final class ServerBalance extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
-        getLogger().info("ServerBalance 1.0.0 enabled.");
+        getLogger().info("ServerBalance 1.0.2 enabled.");
     }
 
     @Override
@@ -94,6 +96,50 @@ public final class ServerBalance extends JavaPlugin implements Listener {
         double multiplier = getConfig().getDouble("explosives.damage-multiplier", 0.10);
         multiplier = Math.max(0.0, Math.min(1.0, multiplier));
         event.setDamage(event.getDamage() * multiplier);
+    }
+
+    // ---------------------------------------------------------------------
+    // Harming arrows: keep the physical arrow hit, remove the separate
+    // armor-bypassing instant-damage hit, then make the arrow hit 20% stronger.
+    // ---------------------------------------------------------------------
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onHarmingArrowDamage(EntityDamageByEntityEvent event) {
+        if (!getConfig().getBoolean("potions.harming-arrows.enabled", true)) {
+            return;
+        }
+
+        if (!(event.getDamager() instanceof Arrow arrow) || !isHarmingArrow(arrow)) {
+            return;
+        }
+
+        double multiplier = getConfig().getDouble("potions.harming-arrows.damage-multiplier", 1.20);
+        multiplier = Math.max(0.0, Math.min(5.0, multiplier));
+        event.setDamage(event.getDamage() * multiplier);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onHarmingArrowInstantDamage(EntityDamageEvent event) {
+        if (!getConfig().getBoolean("potions.harming-arrows.enabled", true)
+                || event.getCause() != EntityDamageEvent.DamageCause.MAGIC) {
+            return;
+        }
+
+        // Instant Damage from a tipped arrow is a separate MAGIC damage event.
+        // Cancel only when the direct damage source is a Harming arrow.
+        if (event.getDamageSource().getDirectEntity() instanceof Arrow arrow
+                && isHarmingArrow(arrow)) {
+            event.setCancelled(true);
+        }
+    }
+
+    private boolean isHarmingArrow(Arrow arrow) {
+        PotionType baseType = arrow.getBasePotionType();
+        if (baseType == PotionType.HARMING || baseType == PotionType.STRONG_HARMING) {
+            return true;
+        }
+        return arrow.getCustomEffects().stream()
+                .anyMatch(effect -> effect.getType().equals(PotionEffectType.INSTANT_DAMAGE));
     }
 
     // ---------------------------------------------------------------------

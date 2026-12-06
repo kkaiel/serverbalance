@@ -19,7 +19,12 @@ potions:
     enabled: true
     level-one-seconds: 2
     level-two-plus-seconds: 1
-  # 즉시 치유, 즉시 피해 등 즉시 발동 효과는 자동으로 제외됩니다.
+  # 고통(Harming) 물약 화살은 일반 화살 피해의 120%만 주도록 조정합니다.
+  # 즉시 피해의 별도 MAGIC 피해는 차단하고, 화살 자체 피해에 배율을 적용합니다.
+  harming-arrows:
+    enabled: true
+    damage-multiplier: 1.20
+  # 즉시 치유, 즉시 피해 등 일반 즉시 효과의 지속시간은 조정하지 않습니다.
 
 loot:
   enabled: true

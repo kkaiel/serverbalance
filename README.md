@@ -1,4 +1,4 @@
-# ServerBalance 1.0.0
+# ServerBalance 1.0.2
 
 Paper plugin for the private two-team server.
 
@@ -9,6 +9,7 @@ Paper plugin for the private two-team server.
   - Normal drink/splash/lingering potion: level I 20s, level II+ 10s.
   - Tipped arrows: level I 2s, level II+ 1s.
   - Instant effects (Instant Health / Instant Damage) are not duration-capped.
+  - Harming tipped arrows deal 1.20x the normal arrow's physical hit; the separate instant-damage hit is cancelled.
   - Spectral arrows and non-potion sources are not changed.
 - Removes enchanted books and enchanted items from vanilla `minecraft:chests/*` loot tables in all dimensions.
 - Trial Chambers loot tables are excluded so Better Trial Chambers can manage those rewards.
