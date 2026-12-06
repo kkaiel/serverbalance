@@ -1,0 +1,17 @@
+name: ServerBalance
+version: 1.0.0
+main: kr.nightbeam.serverbalance.ServerBalance
+api-version: '26.3'
+author: nightbeam
+description: Server combat, potion, loot and durability balance controls.
+
+commands:
+  serverbalance:
+    description: ServerBalance management command
+    usage: /serverbalance reload
+    permission: serverbalance.admin
+
+permissions:
+  serverbalance.admin:
+    description: Allows reloading ServerBalance configuration
+    default: op
