@@ -1,4 +1,4 @@
-# ServerBalance 1.0.3
+# ServerBalance 1.0.4
 # 수치는 서버 테스트 후 이 파일에서 조정할 수 있습니다.
 
 explosives:
@@ -38,5 +38,15 @@ durability:
   enabled: true
   elytra-max-durability: 100
   shield-max-durability: 50
+  # 창 재료별 최대 내구도
+  # 나무 0은 사실상 내구도 없음: 내구도를 소모하는 첫 사용 후 파괴됩니다.
+  spears:
+    wooden: 0
+    stone: 1
+    copper: 2
+    iron: 3
+    golden: 4
+    diamond: 5
+    netherite: 6
   # 기존 아이템은 기존 손상 비율을 유지한 채 새 최대 내구도로 환산합니다.
   normalize-existing-items: true

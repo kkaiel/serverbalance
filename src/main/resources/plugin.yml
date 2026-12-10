@@ -1,5 +1,5 @@
 name: ServerBalance
-version: 1.0.3
+version: 1.0.4
 main: kr.nightbeam.serverbalance.ServerBalance
 api-version: '26.3'
 author: nightbeam

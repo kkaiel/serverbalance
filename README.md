@@ -1,4 +1,4 @@
-# ServerBalance 1.0.3
+# ServerBalance 1.0.4
 
 Paper plugin for the private two-team server.
 

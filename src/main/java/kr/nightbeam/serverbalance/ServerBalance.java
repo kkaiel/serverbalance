@@ -54,7 +54,7 @@ public final class ServerBalance extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
-        getLogger().info("ServerBalance 1.0.3 enabled.");
+        getLogger().info("ServerBalance 1.0.4 enabled.");
     }
 
     @Override
@@ -309,9 +309,30 @@ public final class ServerBalance extends JavaPlugin implements Listener {
     }
 
     // ---------------------------------------------------------------------
-    // Durability caps: Elytra 100, Shield 50.
+    // Durability caps: Elytra 100, Shield 50, Spears configurable by material.
     // Existing damage percentage is preserved when the cap is first applied.
+    // A configured wooden spear durability of 0 is represented internally as
+    // maxDamage=1 and is forced to break on its first durability-consuming use.
     // ---------------------------------------------------------------------
+
+    private int getConfiguredSpearDurability(Material material) {
+        return switch (material) {
+            case WOODEN_SPEAR -> Math.max(0, getConfig().getInt("durability.spears.wooden", 0));
+            case STONE_SPEAR -> Math.max(0, getConfig().getInt("durability.spears.stone", 1));
+            case COPPER_SPEAR -> Math.max(0, getConfig().getInt("durability.spears.copper", 2));
+            case IRON_SPEAR -> Math.max(0, getConfig().getInt("durability.spears.iron", 3));
+            case GOLDEN_SPEAR -> Math.max(0, getConfig().getInt("durability.spears.golden", 4));
+            case DIAMOND_SPEAR -> Math.max(0, getConfig().getInt("durability.spears.diamond", 5));
+            case NETHERITE_SPEAR -> Math.max(0, getConfig().getInt("durability.spears.netherite", 6));
+            default -> -1;
+        };
+    }
+
+    private boolean isZeroDurabilityWoodenSpear(ItemStack item) {
+        return item != null
+                && item.getType() == Material.WOODEN_SPEAR
+                && Math.max(0, getConfig().getInt("durability.spears.wooden", 0)) <= 0;
+    }
 
     private void normalizeItem(ItemStack item) {
         if (item == null || item.getType().isAir()
@@ -319,11 +340,16 @@ public final class ServerBalance extends JavaPlugin implements Listener {
             return;
         }
 
+        int configuredSpearMax = getConfiguredSpearDurability(item.getType());
         int targetMax;
         if (item.getType() == Material.ELYTRA) {
             targetMax = Math.max(1, getConfig().getInt("durability.elytra-max-durability", 100));
         } else if (item.getType() == Material.SHIELD) {
             targetMax = Math.max(1, getConfig().getInt("durability.shield-max-durability", 50));
+        } else if (configuredSpearMax >= 0) {
+            // Zero means no usable durability: use a one-point internal cap,
+            // then force the first durability-consuming use to break the spear.
+            targetMax = Math.max(1, configuredSpearMax);
         } else {
             return;
         }
@@ -494,6 +520,12 @@ public final class ServerBalance extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onPlayerItemDamage(PlayerItemDamageEvent event) {
+        // Wooden spear is configured as 0 durability: it breaks on the first
+        // action that would consume durability, while still allowing that action.
+        if (getConfig().getBoolean("durability.enabled", true)
+                && isZeroDurabilityWoodenSpear(event.getItem())) {
+            event.setDamage(1);
+        }
         normalizeItem(event.getItem());
         normalizePlayer(event.getPlayer().getInventory());
     }
